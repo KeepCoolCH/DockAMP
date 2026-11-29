@@ -3,7 +3,7 @@
 # 🐳 DockAMP Docker image or separate macOS app
 
 **DockAMP** is a Docker image with a responsive web interface to manage official Apache/Nginx, PHP, Python, Node.js, MySQL/MariaDB/PostgeSQL and proxy containers in Docker - also available as a macOS app.
-Docker version **1.3.4** | macOS version **1.5 (Build 6)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
+Docker version **1.3.4** | macOS version **1.5.1 (Build 7)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
 
 ---
 
@@ -13,7 +13,7 @@ Docker version **1.3.4** | macOS version **1.5 (Build 6)** | developed by **Kevi
 
 🍎 The macOS version supports Docker Desktop and OrbStack (macOS 14.6 Sonoma or newer)
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.1)
 
 ---
 
@@ -22,6 +22,10 @@ Docker version **1.3.4** | macOS version **1.5 (Build 6)** | developed by **Kevi
 The most important features added in the available DockAMP releases. Smaller fixes and internal maintenance changes are intentionally summarized.
 
 ### 🆕 Version 1.3.x
+
+### V.1.3.5
+- The Python and Node.js editors load the version list when opened and preserve the current selection.
+- Python 3.14 and 3.15 and Node.js 25 and 26 are available in the version picker even when Docker Hub is unreachable.
 
 ### V.1.3.4
 - PHP 8.6 runtime builds support Redis, Imagick, Xdebug, and SSH2. PHP 8.5 and earlier continue to use PECL.
@@ -95,8 +99,8 @@ The most important features added in the available DockAMP releases. Smaller fix
 - Web/PHP, Python, or Node.js server types
 - Apache or Nginx for each Web/PHP server
 - Automatic PHP version discovery with legacy PHP versions available
-- Automatic Python and Node.js version discovery
 - Custom PHP runtimes with configurable extensions, including Redis, Imagick, Xdebug, and SSH2 on PHP 8.6
+- Automatic Python and Node.js version discovery
 - Advanced PHP, Apache, and Nginx configuration with structured dropdowns for common values
 - Python app support with FastAPI, Flask, Django, Streamlit, Gradio, and generic Python apps
 - Node.js app support with Express, Fastify, Next.js, Vite, Nuxt, and generic Node.js apps
@@ -433,7 +437,7 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 ## 🔧 Installation
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.1)
 
 1. Install Docker Desktop or OrbStack (OrbStack recommended for faster network speed).
 2. Open DockAMP.app

@@ -57,16 +57,7 @@ struct WebServerConfigView: View {
             }
             
             Section("Document Root") {
-                HStack {
-                    TextField("Path", text: $viewModel.configuration.webServerDocumentRoot)
-                        .textFieldStyle(.roundedBorder)
-                    
-                    Button {
-                        selectDocumentRoot()
-                    } label: {
-                        Label("Choose...", systemImage: "folder")
-                    }
-                }
+                DocumentRootField(path: $viewModel.configuration.webServerDocumentRoot)
                 
                 Text("The local directory mounted as web root")
                     .font(.caption)
@@ -664,15 +655,10 @@ struct WebServerConfigView: View {
                 Button("Save Changes") {
                     commitPendingEdits()
                     syncConfigurationFromMountRows()
-                    viewModel.saveConfiguration()
+                    Task { await viewModel.saveConfigurationAndRestartIfRunning() }
                 }
                 .buttonStyle(.borderedProminent)
-                
-                if viewModel.isRunning {
-                    Text("⚠️ Server must be restarted for changes to take effect")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
+                .disabled(!viewModel.canSaveAndRestart)
             }
         }
         .formStyle(.grouped)
@@ -800,12 +786,6 @@ struct WebServerConfigView: View {
     private func commitPendingEdits() {
         NSApp.keyWindow?.endEditing(for: nil)
         NSApp.mainWindow?.endEditing(for: nil)
-    }
-
-    private func selectDocumentRoot() {
-        selectFolder(message: "Select the document root directory") { url in
-            viewModel.configuration.webServerDocumentRoot = url.path
-        }
     }
 
     private func selectAdditionalMountHostPath(_ id: UUID) {

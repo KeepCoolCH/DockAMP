@@ -4,6 +4,8 @@ struct NewServerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var configStore = ConfigurationStore.shared
     @StateObject private var phpVersionStore = PHPVersionStore.shared
+    @StateObject private var pythonVersionStore = AppRuntimeVersionStore.python
+    @StateObject private var nodeVersionStore = AppRuntimeVersionStore.node
     
     @State private var serverName = ""
     @State private var serverType: ServerType = .php
@@ -11,12 +13,12 @@ struct NewServerSheet: View {
     @State private var phpVersion: String = PHPVersionCatalog.defaultVersion
     @State private var webPort = 8081
     @State private var documentRoot = NSHomeDirectory() + "/Sites"
-    @State private var pythonVersion = "3.13"
+    @State private var selectedPythonVersion: String?
     @State private var pythonFramework: PythonFramework = .generic
     @State private var pythonContainerPort = 8000
     @State private var pythonStartCommand = "python app.py"
     @State private var pythonRequirements = ""
-    @State private var nodeVersion = "22"
+    @State private var selectedNodeVersion: String?
     @State private var nodeFramework: NodeFramework = .generic
     @State private var nodeContainerPort = 3000
     @State private var nodeStartCommand = "npm start"
@@ -88,8 +90,8 @@ struct NewServerSheet: View {
                     }
                 } else if serverType == .python {
                     Section("Python") {
-                        Picker("Version", selection: $pythonVersion) {
-                            ForEach(["3.13", "3.12", "3.11", "3.10", "3.9"], id: \.self) { version in
+                        Picker("Version", selection: Binding(get: { pythonVersion }, set: { selectedPythonVersion = $0 })) {
+                            ForEach(pythonVersionStore.versions(including: pythonVersion), id: \.self) { version in
                                 Text("Python \(version)").tag(version)
                             }
                         }
@@ -120,8 +122,8 @@ struct NewServerSheet: View {
                     }
                 } else {
                     Section("Node.js") {
-                        Picker("Version", selection: $nodeVersion) {
-                            ForEach(["24", "22", "20", "18"], id: \.self) { version in
+                        Picker("Version", selection: Binding(get: { nodeVersion }, set: { selectedNodeVersion = $0 })) {
+                            ForEach(nodeVersionStore.versions(including: nodeVersion), id: \.self) { version in
                                 Text("Node.js \(version)").tag(version)
                             }
                         }
@@ -322,6 +324,11 @@ struct NewServerSheet: View {
         }
         .task {
             await phpVersionStore.refreshIfNeeded()
+        }
+        .task {
+            async let python: Void = pythonVersionStore.refreshIfNeeded()
+            async let node: Void = nodeVersionStore.refreshIfNeeded()
+            _ = await (python, node)
         }
         .sheet(isPresented: $showingContainerPathBrowser) {
             containerPathBrowserSheet
@@ -664,6 +671,14 @@ struct NewServerSheet: View {
             candidate += 1
         }
         return candidate
+    }
+
+    private var pythonVersion: String {
+        selectedPythonVersion ?? pythonVersionStore.versions[0]
+    }
+
+    private var nodeVersion: String {
+        selectedNodeVersion ?? nodeVersionStore.versions[0]
     }
 
     private var availablePHPVersions: [String] {

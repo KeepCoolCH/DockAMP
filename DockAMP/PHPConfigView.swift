@@ -330,15 +330,12 @@ struct PHPConfigView: View {
             
             Section {
                 Button("Save Changes") {
-                    viewModel.saveConfiguration()
+                    NSApp.keyWindow?.endEditing(for: nil)
+                    NSApp.mainWindow?.endEditing(for: nil)
+                    Task { await viewModel.saveConfigurationAndRestartIfRunning() }
                 }
                 .buttonStyle(.borderedProminent)
-                
-                if viewModel.isRunning {
-                    Text("⚠️ Server must be restarted for changes to take effect")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
+                .disabled(!viewModel.canSaveAndRestart)
             }
         }
         .formStyle(.grouped)

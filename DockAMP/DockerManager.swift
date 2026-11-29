@@ -2138,19 +2138,18 @@ class DockerManager: ObservableObject {
             image = "python:\(config.pythonSettings.version)-slim"
             let managedRequirements = config.pythonSettings.requirements.trimmingCharacters(in: .whitespacesAndNewlines)
             if managedRequirements.isEmpty {
-                command = "if [ -f requirements.txt ]; then python -m pip install --disable-pip-version-check -r requirements.txt; fi; \(config.pythonSettings.startCommand)"
+                command = config.pythonSettings.tools.startup(requirementsPath: "requirements.txt", command: config.pythonSettings.startCommand)
             } else {
                 let requirementsURL = try writeManagedPythonRequirements(for: config)
                 args += ["-v", "\(requirementsURL.path):/dockamp-requirements.txt:ro"]
-                command = "python -m pip install --disable-pip-version-check -r /dockamp-requirements.txt; \(config.pythonSettings.startCommand)"
+                command = config.pythonSettings.tools.startup(requirementsPath: "/dockamp-requirements.txt", command: config.pythonSettings.startCommand)
             }
         case .node:
             image = "node:\(config.nodeSettings.version)-slim"
             if config.nodeSettings.useNodeModulesVolume {
                 args += ["-v", "\(nodeModulesVolumeName(for: config)):/app/node_modules"]
             }
-            let install = config.nodeSettings.installCommand.trimmingCharacters(in: .whitespacesAndNewlines)
-            command = (install.isEmpty ? "" : install + " && ") + config.nodeSettings.startCommand
+            command = config.nodeSettings.startupCommand
         }
 
         args += [image, "sh", "-lc", command]

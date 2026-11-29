@@ -22,7 +22,8 @@ final class PHPVersionStore: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let versions = try await fetchAvailableVersions()
+            let tags = try await DockerHubTags.fetch(repository: "php")
+            let versions = PHPVersionCatalog.extractVersions(from: tags)
             if !versions.isEmpty {
                 availableVersions = versions
             } else {
@@ -36,9 +37,18 @@ final class PHPVersionStore: ObservableObject {
         }
     }
 
-    private func fetchAvailableVersions() async throws -> [String] {
+}
+
+enum DockerHubTags {
+    static func fetch(repository: String, matching name: String? = nil) async throws -> [String] {
         var allTags: [String] = []
-        var nextURL: URL? = URL(string: "https://registry.hub.docker.com/v2/repositories/library/php/tags?page_size=100")
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "registry.hub.docker.com"
+        components.path = "/v2/repositories/library/\(repository)/tags"
+        components.queryItems = [URLQueryItem(name: "page_size", value: "100")]
+        if let name { components.queryItems?.append(URLQueryItem(name: "name", value: name)) }
+        var nextURL = components.url
         var visitedURLs = Set<String>()
 
         while let url = nextURL {
@@ -61,7 +71,7 @@ final class PHPVersionStore: ObservableObject {
             }
         }
 
-        return PHPVersionCatalog.extractVersions(from: allTags)
+        return allTags
     }
 }
 

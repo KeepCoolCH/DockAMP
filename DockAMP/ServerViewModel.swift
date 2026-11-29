@@ -204,6 +204,18 @@ class ServerViewModel: ObservableObject {
         configStore.updateConfiguration(configuration)
     }
 
+    var canSaveAndRestart: Bool {
+        !isStarting && !isStopping && !isUpdating && !isResettingWebStack
+    }
+
+    func saveConfigurationAndRestartIfRunning() async {
+        guard canSaveAndRestart else { return }
+        saveConfiguration()
+        if webStatus == .running || phpStatus == .running {
+            await restartServer()
+        }
+    }
+
     func saveServerNameAndRenameContainers() async {
         let trimmedName = configuration.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {

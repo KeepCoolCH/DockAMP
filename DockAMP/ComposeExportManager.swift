@@ -119,24 +119,20 @@ final class ComposeExportManager: ObservableObject {
             let containerPort = isPython
                 ? config.pythonSettings.containerPort
                 : config.nodeSettings.containerPort
-            let startCommand = isPython
-                ? config.pythonSettings.startCommand
-                : config.nodeSettings.startCommand
             var volumes = ["\(config.webServerDocumentRoot):/app"]
             volumes += additionalMounts(from: config.additionalContainerMounts)
             let command: String
             if isPython {
                 let managedRequirements = config.pythonSettings.requirements.trimmingCharacters(in: .whitespacesAndNewlines)
                 if managedRequirements.isEmpty {
-                    command = "if [ -f requirements.txt ]; then python -m pip install --disable-pip-version-check -r requirements.txt; fi; \(startCommand)"
+                    command = config.pythonSettings.tools.startup(requirementsPath: "requirements.txt", command: config.pythonSettings.startCommand)
                 } else {
                     let requirementsPath = NSHomeDirectory() + "/Documents/DockAMP/runtime/\(config.id.uuidString)/requirements.txt"
                     volumes.append("\(requirementsPath):/dockamp-requirements.txt:ro")
-                    command = "python -m pip install --disable-pip-version-check -r /dockamp-requirements.txt; \(startCommand)"
+                    command = config.pythonSettings.tools.startup(requirementsPath: "/dockamp-requirements.txt", command: config.pythonSettings.startCommand)
                 }
             } else {
-                let installCommand = config.nodeSettings.installCommand.trimmingCharacters(in: .whitespacesAndNewlines)
-                command = installCommand.isEmpty ? startCommand : "\(installCommand) && \(startCommand)"
+                command = config.nodeSettings.startupCommand
             }
             if config.serverType == .node && config.nodeSettings.useNodeModulesVolume {
                 let volumeName = "dockamp_node_modules_\(config.id.uuidString.lowercased())"
@@ -153,7 +149,7 @@ final class ComposeExportManager: ObservableObject {
             )
             app["working_dir"] = "/app"
             app["environment"] = ["PORT": "\(containerPort)"]
-            app["command"] = ["sh", "-lc", command]
+            app["command"] = ["sh", "-lc", command.replacingOccurrences(of: "$", with: "$$")]
             addResources(cpus: config.webServerCPUs, memory: config.webServerMemoryLimit, to: &app)
             compose.services[config.primaryContainerName] = app
 

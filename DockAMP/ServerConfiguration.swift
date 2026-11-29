@@ -261,14 +261,74 @@ struct ServerConfiguration: Codable, Identifiable {
     }
 }
 
+struct PythonRuntimeTools: Codable {
+    var useVenv = false
+    var upgradePip = false
+    var autoReload = false
+    var git = false
+    var curlWget = false
+    var buildTools = false
+    var mysql = false
+    var postgres = false
+
+    func startup(requirementsPath: String, command: String) -> String {
+        var packages: [String] = []
+        if git { packages.append("git") }
+        if curlWget { packages += ["curl", "wget"] }
+        if buildTools { packages.append("build-essential") }
+        if mysql { packages.append("default-libmysqlclient-dev") }
+        if postgres { packages.append("libpq-dev") }
+        var steps = ["set -e"]
+        if !packages.isEmpty {
+            steps.append("apt-get update && apt-get install -y --no-install-recommends " + packages.joined(separator: " ") + " && rm -rf /var/lib/apt/lists/*")
+        }
+        if useVenv { steps.append("python -m venv /venv && . /venv/bin/activate") }
+        if upgradePip { steps.append("python -m pip install --upgrade pip") }
+        steps.append("if [ -f \(requirementsPath) ]; then python -m pip install --disable-pip-version-check -r \(requirementsPath); fi")
+        if autoReload {
+            steps.append("python -m pip install watchfiles")
+            let target = "sh -c " + Self.shellQuote(command)
+            steps.append("exec watchfiles --filter python --target-type command \(Self.shellQuote(target)) /app")
+        } else {
+            steps.append(command)
+        }
+        return steps.joined(separator: "; ")
+    }
+
+    private static func shellQuote(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\"'\"'") + "'"
+    }
+}
+
+enum NodePackageManager: String, Codable, CaseIterable {
+    case npm, yarn, pnpm
+
+    func installCommand(for framework: NodeFramework) -> String {
+        guard self != .npm else { return framework.installCommand }
+        let dependencies = framework.installCommand.dropFirst("npm install".count)
+        return dependencies.isEmpty ? "\(rawValue) install" : "\(rawValue) add\(dependencies)"
+    }
+
+    func startCommand(for framework: NodeFramework) -> String {
+        guard self != .npm else { return framework.startCommand }
+        if framework.startCommand == "npm start" { return "\(rawValue) run start" }
+        return "\(rawValue) run dev" + framework.startCommand.dropFirst("npm run dev --".count)
+    }
+}
+
 struct PythonServerSettings: Codable {
-    var version = "3.13"
+    static let defaultVersion = "3.15"
+    static let supportedVersions = [defaultVersion, "3.14", "3.13", "3.12", "3.11", "3.10", "3.9"]
+
+    var version = Self.defaultVersion
     var framework: PythonFramework = .generic
     var containerPort = 8000
     var startCommand = "python app.py"
     var requirements = ""
 
-    private enum CodingKeys: String, CodingKey { case version, framework, containerPort, startCommand, requirements }
+    var tools = PythonRuntimeTools()
+
+    private enum CodingKeys: String, CodingKey { case version, framework, containerPort, startCommand, requirements, tools }
     init() {}
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -277,6 +337,7 @@ struct PythonServerSettings: Codable {
         containerPort = try container.decodeIfPresent(Int.self, forKey: .containerPort) ?? 8000
         startCommand = try container.decodeIfPresent(String.self, forKey: .startCommand) ?? "python app.py"
         requirements = try container.decodeIfPresent(String.self, forKey: .requirements) ?? ""
+        tools = try container.decodeIfPresent(PythonRuntimeTools.self, forKey: .tools) ?? PythonRuntimeTools()
     }
 }
 
@@ -287,8 +348,10 @@ struct NodeServerSettings: Codable {
     var startCommand = "npm start"
     var installCommand = "npm install"
     var useNodeModulesVolume = true
+    var packageManager: NodePackageManager = .npm
+    var autoReload = false
 
-    private enum CodingKeys: String, CodingKey { case version, framework, containerPort, startCommand, installCommand, useNodeModulesVolume }
+    private enum CodingKeys: String, CodingKey { case version, framework, containerPort, startCommand, installCommand, useNodeModulesVolume, packageManager, autoReload }
     init() {}
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -298,6 +361,25 @@ struct NodeServerSettings: Codable {
         startCommand = try container.decodeIfPresent(String.self, forKey: .startCommand) ?? "npm start"
         installCommand = try container.decodeIfPresent(String.self, forKey: .installCommand) ?? "npm install"
         useNodeModulesVolume = try container.decodeIfPresent(Bool.self, forKey: .useNodeModulesVolume) ?? true
+        packageManager = try container.decodeIfPresent(NodePackageManager.self, forKey: .packageManager) ?? .npm
+        autoReload = try container.decodeIfPresent(Bool.self, forKey: .autoReload) ?? false
+    }
+
+    var startupCommand: String {
+        var steps = ["set -e"]
+        if packageManager != .npm {
+            let package = packageManager == .pnpm ? "pnpm@10" : "yarn@1"
+            steps.append("command -v \(packageManager.rawValue) >/dev/null 2>&1 || npm install --global \(package)")
+        }
+        let install = installCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !install.isEmpty { steps.append(install) }
+        if autoReload {
+            let quotedCommand = startCommand.replacingOccurrences(of: "'", with: "'\"'\"'")
+            steps.append("exec npx --yes nodemon --legacy-watch --ext js,mjs,cjs,ts,tsx,jsx,json --exec '\(quotedCommand)'")
+        } else {
+            steps.append(startCommand)
+        }
+        return steps.joined(separator: "\n")
     }
 }
 
