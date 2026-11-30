@@ -518,6 +518,7 @@ struct PHPSettings: Codable {
     var enableXMLExtension: Bool = false
     var enableSimpleXMLExtension: Bool = false
     var enableFTPExtension: Bool = false
+    var enableGettext = false
     var enableRedisExtension: Bool = false
     var enableImagickExtension: Bool = false
     var enableXdebugExtension: Bool = false
@@ -556,6 +557,7 @@ struct PHPSettings: Codable {
         case installZipBinaryTools, installLibarchiveTools, installICUFullData, installGitTool, installCurlWgetTools, installEditorsNanoVim, installTreeTool, installRsyncTool, installFFmpegTool, installGhostscriptTool, installImageMagickTools, installNodeJSTools, installComposerTool
         case fpmProcessManager, fpmMaxChildren, fpmStartServers, fpmMinSpareServers, fpmMaxSpareServers, fpmMaxRequests
         case additionalIniDirectives
+        case enableGettext
     }
 
     init(from decoder: Decoder) throws {
@@ -618,6 +620,7 @@ struct PHPSettings: Codable {
         enableXMLExtension = try container.decodeIfPresent(Bool.self, forKey: .enableXMLExtension) ?? enableXMLExtension
         enableSimpleXMLExtension = try container.decodeIfPresent(Bool.self, forKey: .enableSimpleXMLExtension) ?? enableSimpleXMLExtension
         enableFTPExtension = try container.decodeIfPresent(Bool.self, forKey: .enableFTPExtension) ?? enableFTPExtension
+        enableGettext = try container.decodeIfPresent(Bool.self, forKey: .enableGettext) ?? false
         enableRedisExtension = try container.decodeIfPresent(Bool.self, forKey: .enableRedisExtension) ?? enableRedisExtension
         enableImagickExtension = try container.decodeIfPresent(Bool.self, forKey: .enableImagickExtension) ?? enableImagickExtension
         enableXdebugExtension = try container.decodeIfPresent(Bool.self, forKey: .enableXdebugExtension) ?? enableXdebugExtension

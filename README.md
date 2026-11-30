@@ -3,7 +3,7 @@
 # 🐳 DockAMP Docker image or separate macOS app
 
 **DockAMP** is a Docker image with a responsive web interface to manage official Apache/Nginx, PHP, Python, Node.js, MySQL/MariaDB/PostgeSQL and proxy containers in Docker - also available as a macOS app.
-Docker version **1.3.4** | macOS version **1.5.1 (Build 7)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
+Docker version **1.3.6** | macOS version **1.5.2 (Build 8)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
 
 ---
 
@@ -13,7 +13,7 @@ Docker version **1.3.4** | macOS version **1.5.1 (Build 7)** | developed by **Ke
 
 🍎 The macOS version supports Docker Desktop and OrbStack (macOS 14.6 Sonoma or newer)
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.1)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.2)
 
 ---
 
@@ -22,6 +22,9 @@ Docker version **1.3.4** | macOS version **1.5.1 (Build 7)** | developed by **Ke
 The most important features added in the available DockAMP releases. Smaller fixes and internal maintenance changes are intentionally summarized.
 
 ### 🆕 Version 1.3.x
+
+### V.1.3.6
+- Gettext is available as an optional extension and is installed when DockAMP builds the PHP runtime.
 
 ### V.1.3.5
 - The Python and Node.js editors load the version list when opened and preserve the current selection.
@@ -324,12 +327,18 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 ## 🍎 macOS version
 
+### Changelog
+
+#### V.1.5.2 (Build 8)
+- Added gettext to the optional PHP extensions.
+- Python and Node.js versions are fetched from Docker Hub. New servers default to the latest version available in the picker.
+
 ### 🚀 Main features of the macOS version
 
 #### Core
 - Apache or Nginx per server
 - Web/PHP, Python, or Node.js server types
-- Python `3.9`-`3.13` and Node.js `18`-`24` runtime selection with configurable internal port and start commands
+- Python and Node.js version selection from Docker Hub with offline lists and configurable internal ports and start commands
 - Framework presets with automatic ports, commands, and dependency suggestions for FastAPI, Flask, Django, Streamlit, Gradio, Express, Fastify, Next.js, Vite, and Nuxt
 - Docker-version test-page templates are created automatically when a selected project folder is empty
 - Dynamic PHP version list from Docker Hub (with local fallback)
@@ -365,7 +374,7 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 #### PHP / Web stack
 - Extensive PHP settings (performance, errors, sessions, OPcache, directives)
-- Optional extension/tool toggles with custom PHP runtime image build
+- Optional extensions, including gettext, and tools installed when DockAMP builds the PHP runtime image
 - Web server settings for Apache and Nginx
 - Reset Web/PHP containers from image defaults
 - Additional bind mounts (with add/remove rows and read-only toggle)
@@ -375,7 +384,9 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 #### Python / Node.js apps
 - Dedicated Python and Node.js app containers with direct host-port publishing
 - Python requirements installation and editable runtime command
+- Python runtime options include a virtual environment, pip upgrades, auto reload, and optional system tools and database client libraries
 - Node.js install/start commands with optional persistent `node_modules` volume
+- Node.js supports npm, Yarn, pnpm, and auto reload
 - Runtime settings, app logs, database modes, auto-start, backups, image updates, and Recovery Compose Export
 
 #### Maintenance, images, and storage
@@ -437,7 +448,7 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 ## 🔧 Installation
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.1)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.2)
 
 1. Install Docker Desktop or OrbStack (OrbStack recommended for faster network speed).
 2. Open DockAMP.app

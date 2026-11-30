@@ -2654,6 +2654,7 @@ class DockerManager: ObservableObject {
         if settings.enableXMLExtension { extensions.append("xml") }
         if settings.enableSimpleXMLExtension { extensions.append("simplexml") }
         if settings.enableFTPExtension { extensions.append("ftp") }
+        if settings.enableGettext { extensions.append("gettext") }
         return extensions
     }
 
@@ -2789,6 +2790,7 @@ class DockerManager: ObservableObject {
                 echo " $MISSING " | grep -Eq " (pdo_sqlite|sqlite3) " && DEPS="$DEPS libsqlite3-dev" || true
                 echo " $MISSING " | grep -q " curl " && DEPS="$DEPS libcurl4-openssl-dev" || true
                 echo " $MISSING " | grep -q " ftp " && DEPS="$DEPS libssl-dev" || true
+                echo " $MISSING " | grep -q " gettext " && DEPS="$DEPS libc6-dev" || true
                 echo " $MISSING " | grep -q " gd " && DEPS="$DEPS libpng-dev libjpeg62-turbo-dev libfreetype6-dev" || true
                 if echo " $MISSING " | grep -q " gd "; then
                     [ "$WANT_GD_WEBP" = "1" ] && DEPS="$DEPS libwebp-dev" || true

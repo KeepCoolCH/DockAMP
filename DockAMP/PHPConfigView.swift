@@ -245,6 +245,7 @@ struct PHPConfigView: View {
                 Toggle("XML", isOn: $viewModel.configuration.phpSettings.enableXMLExtension)
                 Toggle("SimpleXML", isOn: $viewModel.configuration.phpSettings.enableSimpleXMLExtension)
                 Toggle("FTP / FTPS", isOn: $viewModel.configuration.phpSettings.enableFTPExtension)
+                Toggle("gettext", isOn: $viewModel.configuration.phpSettings.enableGettext)
 
                 Text("Enabled by default for WordPress and MySQL/MariaDB projects.")
                     .font(.caption)
