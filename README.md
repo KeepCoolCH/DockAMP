@@ -3,7 +3,7 @@
 # 🐳 DockAMP Docker image or separate macOS app
 
 **DockAMP** is a Docker image with a responsive web interface to manage official Apache/Nginx, PHP, Python, Node.js, MySQL/MariaDB/PostgeSQL and proxy containers in Docker - also available as a macOS app.
-Docker version **1.3.6** | macOS version **1.5.2 (Build 8)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
+Docker version **1.3.7** | macOS version **1.5.3 (Build 9)** | developed by **Kevin Tobler** 🌐 [www.kevintobler.ch](https://www.kevintobler.ch)
 
 ---
 
@@ -13,7 +13,7 @@ Docker version **1.3.6** | macOS version **1.5.2 (Build 8)** | developed by **Ke
 
 🍎 The macOS version supports Docker Desktop and OrbStack (macOS 14.6 Sonoma or newer)
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.2)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.3)
 
 ---
 
@@ -22,6 +22,12 @@ Docker version **1.3.6** | macOS version **1.5.2 (Build 8)** | developed by **Ke
 The most important features added in the available DockAMP releases. Smaller fixes and internal maintenance changes are intentionally summarized.
 
 ### 🆕 Version 1.3.x
+
+### V.1.3.7
+- PHP 8.6 builds Redis, Imagick, Xdebug, and SSH2 directly from source.
+- Active Xdebug disables OPcache JIT.
+- Selecting Memcached as the PHP session handler installs the extension automatically. DockAMP starts a local Memcached service if the save path is empty or set to `/tmp`, and reuses a configured server address.
+- PHP image updates build the new runtime before removing the existing PHP container. Failed builds show the end of the build log.
 
 ### V.1.3.6
 - Gettext is available as an optional extension and is installed when DockAMP builds the PHP runtime.
@@ -329,6 +335,11 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 ### Changelog
 
+#### V.1.5.3 (Build 9)
+- Added Memcached as an optional PHP extension, with PHP session support in the PHP 8.6 build.
+- PHP 8.6 and newer build Redis, Imagick, Xdebug, SSH2, and Memcached directly from pinned source revisions or releases. PHP 8.5 and earlier use PECL for these extensions.
+- Redis builds on PHP 8.6 and newer include LZF, Zstd, and LZ4 compression.
+
 #### V.1.5.2 (Build 8)
 - Added gettext to the optional PHP extensions.
 - Python and Node.js versions are fetched from Docker Hub. New servers default to the latest version available in the picker.
@@ -374,7 +385,7 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 #### PHP / Web stack
 - Extensive PHP settings (performance, errors, sessions, OPcache, directives)
-- Optional extensions, including gettext, and tools installed when DockAMP builds the PHP runtime image
+- Optional extensions, including gettext and Memcached, and tools installed when DockAMP builds the PHP runtime image
 - Web server settings for Apache and Nginx
 - Reset Web/PHP containers from image defaults
 - Additional bind mounts (with add/remove rows and read-only toggle)
@@ -448,7 +459,7 @@ You can update DockAMP directly from the dashboard, so there's no need to run ma
 
 ## 🔧 Installation
 
-[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.2)
+[![Download DockAMP app for macOS](https://img.shields.io/badge/Download-DockAMP_macOS_app-blue)](https://github.com/KeepCoolCH/DockAMP/releases/tag/V.1.5.3)
 
 1. Install Docker Desktop or OrbStack (OrbStack recommended for faster network speed).
 2. Open DockAMP.app

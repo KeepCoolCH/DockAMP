@@ -257,6 +257,7 @@ struct PHPConfigView: View {
                 Toggle("Imagick (PECL)", isOn: $viewModel.configuration.phpSettings.enableImagickExtension)
                 Toggle("Xdebug (PECL)", isOn: $viewModel.configuration.phpSettings.enableXdebugExtension)
                 Toggle("SSH2 (PECL)", isOn: $viewModel.configuration.phpSettings.enableSSH2Extension)
+                Toggle("Memcached", isOn: $viewModel.configuration.phpSettings.enableMemcached)
             }
 
             Section("System Tools (apt)") {

@@ -2658,9 +2658,9 @@ class DockerManager: ObservableObject {
         return extensions
     }
 
-    private func phpExtensionBootstrapCommand(settings: PHPSettings, useExtensionInstaller: Bool) -> String {
+    private func phpExtensionBootstrapCommand(settings: PHPSettings, buildFromSource: Bool) -> String {
         let extensions = selectedPHPExtensions(from: settings)
-        let peclExtensions = useExtensionInstaller ? [] : selectedPECLPHPExtensions(from: settings)
+        let peclExtensions = buildFromSource ? [] : selectedPECLPHPExtensions(from: settings)
         let installZipBinaryTools = settings.installZipBinaryTools
         let installLibarchiveTools = settings.installLibarchiveTools
         let installICUFullData = settings.installICUFullData
@@ -2804,6 +2804,9 @@ class DockerManager: ObservableObject {
             if echo " $MISSING_PECL " | grep -q " ssh2 "; then
                 DEPS="$DEPS libssh2-1-dev"
             fi
+            if echo " $MISSING_PECL " | grep -q " memcached "; then
+                DEPS="$DEPS libmemcached-dev libsasl2-dev zlib1g-dev"
+            fi
             if [ "$NEED_ZIP_TOOLS" = "1" ]; then
                 INSTALL_PACKAGES="$INSTALL_PACKAGES zip unzip"
             fi
@@ -2836,7 +2839,13 @@ class DockerManager: ObservableObject {
                 docker-php-ext-install -j$(nproc) $MISSING
             fi
             if [ -n "$MISSING_PECL" ]; then
-                pecl install $MISSING_PECL
+                for extension in $MISSING_PECL; do
+                    if [ "$extension" = memcached ]; then
+                        pecl install memcached-3.4.0
+                    else
+                        pecl install "$extension"
+                    fi
+                done
                 docker-php-ext-enable $MISSING_PECL || true
             fi
             rm -rf /var/lib/apt/lists/*
@@ -2856,6 +2865,7 @@ class DockerManager: ObservableObject {
         if settings.enableImagickExtension { extensions.append("imagick") }
         if settings.enableXdebugExtension { extensions.append("xdebug") }
         if settings.enableSSH2Extension { extensions.append("ssh2") }
+        if settings.enableMemcached { extensions.append("memcached") }
         return extensions
     }
 
@@ -2893,9 +2903,9 @@ class DockerManager: ObservableObject {
             return imageTag
         }
 
-        let useExtensionInstaller = usesPHPExtensionInstaller(baseImage: config.phpDockerImage, settings: config.phpSettings)
-        let provisionCommand = phpExtensionBootstrapCommand(settings: config.phpSettings, useExtensionInstaller: useExtensionInstaller)
-        if useExtensionInstaller {
+        let buildFromSource = buildsPHPExtensionsFromSource(baseImage: config.phpDockerImage, settings: config.phpSettings)
+        let provisionCommand = phpExtensionBootstrapCommand(settings: config.phpSettings, buildFromSource: buildFromSource)
+        if buildFromSource {
             try await buildPHPExtensionImage(config: config, imageTag: imageTag, provisionCommand: provisionCommand)
             await cleanupOldPHPRuntimeImages(keeping: imageTag)
             return imageTag
@@ -2923,29 +2933,57 @@ class DockerManager: ObservableObject {
         }
     }
 
-    private func usesPHPExtensionInstaller(baseImage: String, settings: PHPSettings) -> Bool {
+    private func buildsPHPExtensionsFromSource(baseImage: String, settings: PHPSettings) -> Bool {
         let version = baseImage.dropFirst("php:".count).prefix { $0 != "-" }
         return version.compare("8.6", options: .numeric) != .orderedAscending
             && !selectedPECLPHPExtensions(from: settings).isEmpty
     }
 
     private func buildPHPExtensionImage(config: ServerConfiguration, imageTag: String, provisionCommand: String) async throws {
-        let sources = [
-            "redis": "redis-6.4.0RC1",
-            "imagick": "Imagick/imagick@55ed2e9fda264395636a2e27e51f31673f5566ab",
-            "xdebug": "xdebug/xdebug@3.6.0alpha1"
+        let sources: [String: (url: String, dependencies: [String], flags: String)] = [
+            "redis": ("https://pecl.php.net/get/redis-6.4.0RC1.tgz", ["liblz4-dev", "libzstd-dev"],
+                      "--enable-redis-lzf --enable-redis-zstd --with-libzstd --enable-redis-lz4 --with-liblz4 --disable-redis-phpser"),
+            "imagick": ("https://codeload.github.com/Imagick/imagick/tar.gz/55ed2e9fda264395636a2e27e51f31673f5566ab", ["libmagickwand-dev", "imagemagick"], ""),
+            "xdebug": ("https://codeload.github.com/xdebug/xdebug/tar.gz/refs/tags/3.6.0alpha1", [], ""),
+            "ssh2": ("https://pecl.php.net/get/ssh2-1.6.1.tgz", ["libssh2-1-dev"], ""),
+            "memcached": ("https://codeload.github.com/php-memcached-dev/php-memcached/tar.gz/ab9c8837bd440dbdfd1945d030f7282fcff33466",
+                          ["libmemcached-dev", "libsasl2-dev", "zlib1g-dev"], "--enable-memcached-session")
         ]
-        let packages = selectedPECLPHPExtensions(from: config.phpSettings).map { sources[$0] ?? $0 }
+        let extensions = selectedPECLPHPExtensions(from: config.phpSettings)
+        var dependencies = Set(["curl", "ca-certificates"])
+        var builds: [String] = []
+        for name in extensions {
+            guard let source = sources[name] else {
+                throw DockerError.commandFailed("No PHP extension source configured for \(name).")
+            }
+            dependencies.formUnion(source.dependencies)
+            builds.append("""
+            mkdir /tmp/\(name)
+            curl -fsSL \(source.url) -o /tmp/\(name).tar.gz
+            tar -xzf /tmp/\(name).tar.gz -C /tmp/\(name) --strip-components=1
+            (cd /tmp/\(name) && phpize && ./configure \(source.flags) && make -j$(nproc) && make install)
+            docker-php-ext-enable \(name)
+            php --ri \(name)
+            rm -rf /tmp/\(name) /tmp/\(name).tar.gz
+            """)
+        }
+        let script = """
+        set -eu
+        apt-get update
+        apt-get install -y --no-install-recommends $PHPIZE_DEPS \(dependencies.sorted().joined(separator: " "))
+        \(builds.joined(separator: "\n"))
+        rm -rf /var/lib/apt/lists/*
+        """
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let bootstrap = try JSONEncoder().encode(["sh", "-c", provisionCommand])
+        let extensionBuild = try JSONEncoder().encode(["sh", "-c", script])
         let dockerfile = """
         FROM \(config.phpDockerImage)
         RUN \(String(decoding: bootstrap, as: UTF8.self))
-        COPY --from=ghcr.io/mlocati/php-extension-installer:2.13.3 /usr/bin/install-php-extensions /tmp/install-php-extensions
-        RUN /tmp/install-php-extensions \(packages.joined(separator: " ")) && rm /tmp/install-php-extensions
+        RUN \(String(decoding: extensionBuild, as: UTF8.self))
         """
         try dockerfile.write(to: directory.appendingPathComponent("Dockerfile"), atomically: true, encoding: .utf8)
         _ = try await executeCommand("docker", arguments: ["build", "-t", imageTag, directory.path])
@@ -3003,7 +3041,7 @@ class DockerManager: ObservableObject {
 
     private func phpRuntimeSignature(baseImage: String, settings: PHPSettings) -> String {
         var parts: [String] = []
-        parts.append(usesPHPExtensionInstaller(baseImage: baseImage, settings: settings) ? "builder=v3" : "builder=v2")
+        parts.append(buildsPHPExtensionsFromSource(baseImage: baseImage, settings: settings) ? "builder=v4" : "builder=v2")
         parts.append("base=\(baseImage)")
         parts.append("ext=\(selectedPHPExtensions(from: settings).sorted().joined(separator: ","))")
         parts.append("pecl=\(selectedPECLPHPExtensions(from: settings).sorted().joined(separator: ","))")

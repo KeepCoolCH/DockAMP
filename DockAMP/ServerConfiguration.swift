@@ -523,6 +523,7 @@ struct PHPSettings: Codable {
     var enableImagickExtension: Bool = false
     var enableXdebugExtension: Bool = false
     var enableSSH2Extension: Bool = false
+    var enableMemcached = false
     var installZipBinaryTools: Bool = false
     var installLibarchiveTools: Bool = false
     var installICUFullData: Bool = false
@@ -558,6 +559,7 @@ struct PHPSettings: Codable {
         case fpmProcessManager, fpmMaxChildren, fpmStartServers, fpmMinSpareServers, fpmMaxSpareServers, fpmMaxRequests
         case additionalIniDirectives
         case enableGettext
+        case enableMemcached
     }
 
     init(from decoder: Decoder) throws {
@@ -625,6 +627,7 @@ struct PHPSettings: Codable {
         enableImagickExtension = try container.decodeIfPresent(Bool.self, forKey: .enableImagickExtension) ?? enableImagickExtension
         enableXdebugExtension = try container.decodeIfPresent(Bool.self, forKey: .enableXdebugExtension) ?? enableXdebugExtension
         enableSSH2Extension = try container.decodeIfPresent(Bool.self, forKey: .enableSSH2Extension) ?? enableSSH2Extension
+        enableMemcached = try container.decodeIfPresent(Bool.self, forKey: .enableMemcached) ?? false
         installZipBinaryTools = try container.decodeIfPresent(Bool.self, forKey: .installZipBinaryTools) ?? installZipBinaryTools
         installLibarchiveTools = try container.decodeIfPresent(Bool.self, forKey: .installLibarchiveTools) ?? installLibarchiveTools
         installICUFullData = try container.decodeIfPresent(Bool.self, forKey: .installICUFullData) ?? installICUFullData
